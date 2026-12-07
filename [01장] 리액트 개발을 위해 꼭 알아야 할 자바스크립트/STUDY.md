@@ -36,7 +36,7 @@
 
 원시 타입과 객체 타입의 가장 큰 차이점은 **값을 저장하는 방식**이다. 원시 타입은 불변 형태의 값으로 저장된다. 그리고 이 값은 변수 할당 시점에 메모리 영역을 차지하고 저장된다.
 
-### 예제 코드
+#### 예제 코드
 
 ```javascript
 let hello = 'hello world';
@@ -49,7 +49,7 @@ console.log(hello === hi); // true
 
 반면 객체는 프로퍼티[^property]를 삭제, 추가, 수정할 수 있으므로 원시값과 다르게 변경 가능한 형태로 저장되며, 값을 복사할 때도 값이 아닌 참조를 전달하게 된다.
 
-### 예제 코드
+#### 예제 코드
 
 ```javascript
 var hello = {
@@ -78,7 +78,7 @@ console.log(hello.greet === hi.greet) // 원시값인 내부 속성값을 비교
 
 리액트에서 사용하는 동등 비교는 `==`나 `===`가 아닌 `Object.is`다. `Object.is`는 ES6에서 제공하는 기능이기 때문에 리액트에서는 이를 구현한 폴리필(Pollyfill)[^Pollyfill]을 함께 사용한다.
 
-### 예제 코드
+#### 예제 코드
 
 ```javascript
 // flow로 구현되어 있어 any가 추가됨. flow에서 any는 ts와 동일하게 어떠한 값도 받을 수 있는 타입을 의미
@@ -96,7 +96,7 @@ export default objectIs
 
 리액트에서는 이 `objectIs`를 기반으로 동등 비교를 `shallowEqual`이라는 함수를 만들어 사용한다. 이`shallowEqual`은 의존성 비교 등 리액트의 동등 비교가 필요한 다양한 곳에서 사용된다.
 
-### 예제 코드
+#### 예제 코드
 
 ```javascript
 import is from './objectIs';
@@ -148,5 +148,59 @@ function shallowEqual(objA: mixed, objB: mixed): boolean {
 export default shallowEqual;
 ```
 
+요약하자면 `Object.is`로 먼저 비교를 수행한 다음에 `Object.is`에서 수행하지 못하는 비교, 즉 객체 간 얕은 비교를 한 번 더 수행하는 것을 알 수 있다. 객체 간 얕은 비교란 객체의 첫 번째 깊이에 존재하는 값만 비교한다는 것을 의미한다.
+얕은 비교까지만 구현한 이유는 다음 예제 코드를 보면 알 수 있다.
+
+### 예제 코드
+
+```javascript
+type Props = {
+  hello: string
+}
+
+function HelloComponent(props: Props) {
+  return <h1>{props.hello}</h1>
+}
+
+function App() {
+  return <HelloComponent hello='hi!' />
+}
+```
+
+위 코드에에서 `props`[^props]는 객체다. 기본적으로 리액트는 `props`에서 꺼내온 값을 기준으로 렌더링[^rendering]을 수행하기 때문에 일반적인 케이스에서는 얕은 비교로도 충분할 것이다. 이러한 특성을 안다면 `props`에 또 다른 객체를 넘겨준다면 리액트 렌더링이 예상치 못하게 작동한다는 것을 알 수 있다.
+
+## 함수
+
+### 함수를 정의하는 4가지 방법
+
+#### 함수 선언문
+
+가장 일반적으로 사용하는 함수다. 표현식이 아닌 일반 문으로 분류된다. 표현 식이란 무언가 산출하는 구문을 의미한다.
+
+```javascript
+function add(a, b) {
+  return a + b
+}
+```
+
+위의 예시에서는 어떠한 값도 표현되지 않았으므로 표현식이 아닌 문으로 표현된다. 하지만 선언 후 변수에 함수를 할당하면 표현식처럼 보이게 된다. Javascript에서는 문맥에 따라 이걸 문이 아닌 표현식으로 해석하는 경우가 있다. 따라서 변수로 선언된 형태의 함수 리터럴은 코드 문맥에 따라 선언문이 될수도, 표현식이 될수도 있는 것을 자각하고 있어야 한다.
+
+#### 함수 표현식
+
+'일급 객체'라는 개념을 알고 있어야 한다. 일급 객체란, 다른 객체들에 일반적으로 적용 가능한 연산을 모두 지원하는 객체를 의미한다. Javascript에서 함수가 일급 객체다. 함수는 다른 함수의 매게변수, 반환값 그리고 할당도 가능하기 때문이다.
+
+```javascript
+// 단순 예시 코드이므로, 현업에서는 금기시 된 코드 형태다. 참고용으로만.
+const sum = function add(a, b) => {
+  console.log(arguments.callee.name)
+  return a + b
+}
+
+sum(10, 24)
+add(10, 24) // Uncaught ReferenceError: add is not defined
+```
+
 [^property]: 객체 내부에 존재하는 '키(Key)와 값(Value)'으로 구성된 속성(`{ key: value }`)을 의미합니다.
 [^Pollyfill]: 구형 환경에서 지원하지 않는 최신 기능(메서드, API 등)을 대신 구현해 채워 넣는 코드(`Object.is`처럼 ES6 이상에서 추가된 기능을 구형 환경에서도 쓰기 위해 사용)
+[^props]: 부모 컴포넌트가 자식 컴포넌트에 전달하는 읽기 전용 데이터 객체로, 컴포넌트 내부에서 직접 수정하지 않는 것이 원칙이다.
+[^rendering]: 컴포넌트의 현재 `props`와 상태(`state`)를 바탕으로 UI(가상 DOM 등)를 계산해 실제 화면에 반영하는 과정이다.
